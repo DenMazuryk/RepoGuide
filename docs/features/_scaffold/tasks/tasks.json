@@ -1,0 +1,79 @@
+{
+  "slug": "_scaffold",
+  "source": "docs/architecture-map.md (mode: greenfield-bootstrap)",
+  "smoke_test": "backend builds and boots (/health returns 200), frontend builds, empty test suites run green, alembic upgrade and downgrade run, make arch-test passes",
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Create the backend skeleton: uv project, FastAPI entry point, shared kernel, four empty BC modules",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "uv sync succeeds; `uvicorn app.main:app` boots and GET /health returns 200; identity, sources, indexing, knowledge each have domain/, app/, infra/ and a module.py registered in main.py (indexing without infra/http/); shared/ has errors.py, events/bus.py, db.py, http.py, settings.py; .env.example lists every settings key with placeholder values",
+      "files_hint": ["backend/pyproject.toml", "backend/app/main.py", "backend/app/shared/", "backend/app/identity/", "backend/app/sources/", "backend/app/indexing/", "backend/app/knowledge/", ".env.example"]
+    },
+    {
+      "id": "S2",
+      "title": "Wire the backend test harness and a boot smoke test",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "pytest runs green with tests/unit/ and tests/integration/ folders; a smoke test boots the app and asserts GET /health is 200; a unit test publishes and receives an event on the in-memory bus; integration fixture connects to a real Postgres",
+      "files_hint": ["backend/tests/unit/", "backend/tests/integration/", "backend/tests/conftest.py"]
+    },
+    {
+      "id": "S3",
+      "title": "Add local Postgres + pgvector and Alembic with an initial migration",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "docker compose up starts pgvector/pgvector:pg16; alembic upgrade head creates the vector extension and alembic downgrade base reverts it cleanly",
+      "files_hint": ["docker-compose.yml", "backend/alembic.ini", "migrations/"]
+    },
+    {
+      "id": "S4",
+      "title": "Add import-linter contracts for BC independence and layer order",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "lint-imports passes on the skeleton; contracts: the four BCs are independent, and within each BC infra may import app and domain, app may import domain, domain imports neither; a deliberate cross-BC import makes it fail (checked, then removed)",
+      "files_hint": ["backend/.importlinter"]
+    },
+    {
+      "id": "S5",
+      "title": "Create the Next.js frontend skeleton with lint and test tooling",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "pnpm install and pnpm build succeed; the home page renders; eslint and tsc --noEmit pass; vitest runs one smoke test green",
+      "files_hint": ["frontend/package.json", "frontend/app/", "frontend/vitest.config.ts"]
+    },
+    {
+      "id": "S6",
+      "title": "Add a Makefile with the commands named in AGENTS.md",
+      "layer": "scaffold",
+      "deps": ["S2", "S3", "S4", "S5"],
+      "acs": [],
+      "dod": "make dev, test, lint, typecheck, arch-test and migrate all exist and run green on the skeleton",
+      "files_hint": ["Makefile"]
+    },
+    {
+      "id": "S7",
+      "title": "Add a GitHub Actions CI workflow",
+      "layer": "scaffold",
+      "deps": ["S6"],
+      "acs": [],
+      "dod": "workflow YAML is valid; it runs make lint, typecheck, test and arch-test with a pgvector Postgres service; commands match the Makefile",
+      "files_hint": [".github/workflows/ci.yml"]
+    },
+    {
+      "id": "S8",
+      "title": "Add CLAUDE.md pointing to AGENTS.md and scoped rules per BC",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "CLAUDE.md imports @AGENTS.md and adds nothing that contradicts it; AGENTS.md is not modified; .claude/rules/identity.md, sources.md, indexing.md, knowledge.md hold each BC's glossary and boundaries from docs/bc-map.md",
+      "files_hint": ["CLAUDE.md", ".claude/rules/"]
+    }
+  ]
+}
