@@ -46,7 +46,16 @@
 - **Citation**: a link from an answer to a file and its lines.
 - **Onboarding Guide**: the generated project overview.
 
-## Open questions
+## Decisions
 
-1. Should Q&A and the Guide be separate contexts?
-2. Does reindexing on push cover every branch, or only the default branch?
+### 1. Q&A and the Guide stay together under Knowledge
+- Both read the same index, call Claude the same way and cite files the same way.
+- Splitting now would add a service boundary or event contract for no real gain.
+- Revisit if the Guide gets its own lifecycle: editing, versioning, sharing or scheduled refreshes.
+
+### 2. Reindex only the default branch on push
+- New team members onboard onto the default branch, not onto feature branches.
+- Avoids multiplying embedding cost and near-duplicate chunks in pgvector.
+- Keeps citations stable: one Index Version per repo, tied to one commit SHA.
+- The webhook ignores pushes to other branches.
+- Later: let users add a few extra branches per repo (e.g. `develop`).
