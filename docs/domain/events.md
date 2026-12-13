@@ -1,0 +1,52 @@
+# Domain events and bounded contexts
+
+## Events
+
+| # | Event | Context | Trigger |
+|---|---|---|---|
+| 1 | `UserSignedUp` | Identity & Workspace | First GitHub OAuth login |
+| 2 | `RepositoryConnected` | Sources | User selects a repo |
+| 3 | `NotionPageImported` | Sources | User imports a Notion page |
+| 4 | `CommitsPushed` | Sources | GitHub push webhook |
+| 5 | `IndexingStarted` | Indexing | Reaction to 2, 3 or 4 |
+| 6 | `SourceIndexed` | Indexing | Chunks and embeddings saved |
+| 7 | `IndexingFailed` | Indexing | Parse, embedding or API error |
+| 8 | `QuestionAsked` | Knowledge | User sends a chat message |
+| 9 | `AnswerGenerated` | Knowledge | Claude replied with citations |
+| 10 | `AnswerRated` | Knowledge | User gives 👍 or 👎 |
+| 11 | `OnboardingGuideGenerated` | Knowledge | Reaction to 6 |
+
+## Bounded contexts and glossary
+
+### Identity & Workspace
+- **User**: a person signed in with GitHub.
+- **Workspace**: a team that shares repositories.
+- **Member**: a user's role in a workspace.
+- **GitHub Installation**: the GitHub App's access to an account's repos.
+- **Access Token**: credential used to call GitHub on the user's behalf.
+
+### Sources
+- **Repository**: a connected GitHub repo.
+- **Branch**: the branch that gets indexed.
+- **Commit**: a snapshot of the repo, identified by SHA.
+- **Notion Page**: an imported document used as extra context.
+- **Webhook Delivery**: one incoming GitHub event.
+
+### Indexing
+- **Index Job**: one run of chunking and embedding for a source.
+- **Chunk**: a piece of a file or page that gets embedded.
+- **Embedding**: the vector for a chunk, stored in pgvector.
+- **Index Version**: the indexed state of a repo at one commit SHA.
+- **File Path + Line Range**: where a chunk came from, used for citations.
+
+### Knowledge (Q&A + Guide)
+- **Conversation**: a chat thread.
+- **Question**: a user's message.
+- **Answer**: Claude's reply, built with RAG.
+- **Citation**: a link from an answer to a file and its lines.
+- **Onboarding Guide**: the generated project overview.
+
+## Open questions
+
+1. Should Q&A and the Guide be separate contexts?
+2. Does reindexing on push cover every branch, or only the default branch?
