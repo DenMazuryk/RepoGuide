@@ -1,0 +1,2 @@
+Alembic migrations (raw SQL via op.execute). One revision per change; never edit an applied one.
+Run from backend/: uv run alembic upgrade head

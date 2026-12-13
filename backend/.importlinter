@@ -1,0 +1,55 @@
+[importlinter]
+root_package = app
+include_external_packages = True
+
+[importlinter:contract:bc-independence]
+name = Bounded contexts do not import each other
+type = independence
+modules =
+    app.identity
+    app.sources
+    app.indexing
+    app.knowledge
+
+[importlinter:contract:bc-layers]
+name = Inside each context: infra -> app -> domain
+type = layers
+layers =
+    infra
+    app
+    domain
+containers =
+    app.identity
+    app.sources
+    app.indexing
+    app.knowledge
+
+[importlinter:contract:pure-domain]
+name = Domain layers import no frameworks, DB drivers or HTTP clients
+type = forbidden
+source_modules =
+    app.identity.domain
+    app.sources.domain
+    app.indexing.domain
+    app.knowledge.domain
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlalchemy
+    asyncpg
+    httpx
+    app.shared.db
+    app.shared.http
+    app.shared.events
+
+[importlinter:contract:shared-kernel]
+name = Shared kernel does not depend on any context
+type = forbidden
+source_modules =
+    app.shared
+forbidden_modules =
+    app.identity
+    app.sources
+    app.indexing
+    app.knowledge

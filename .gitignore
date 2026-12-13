@@ -8,3 +8,15 @@
 
 # IDE
 .idea/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Next.js (frontend/.gitignore covers the rest)
+node_modules/
+.next/

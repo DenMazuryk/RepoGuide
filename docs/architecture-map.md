@@ -69,20 +69,20 @@ All four BCs live in one backend process and share the hexagonal shape from
 
 ## Conventions (the rules a new feature must match)
 
-Cited from the authored docs; code anchors get added once the scaffold exists.
+Cited from the skeleton code and the authored docs.
 
-- **Module wiring / registration:** each `<bc>/module.py` wires its adapters and returns a `Module` (router + subscribers); `main.py` registers every module — `ARCHITECTURE.md:43`
-- **Layering:** `domain/` imports only stdlib + `shared/errors.py`; ports are `typing.Protocol` in `domain/`; adapters in `infra/<vendor>/` — `AGENTS.md:49`, `docs/bc-map.md:28`
-- **Inter-module communication:** no BC imports another BC; cross-BC links only through events on `shared/events/bus.py` (in-memory to start) — `AGENTS.md:48`, `ARCHITECTURE.md:38`
-- **Events:** past-tense names, immutable dataclasses — `AGENTS.md:56`
-- **Anti-corruption layer:** GitHub, Notion, Anthropic types never leave `infra/<vendor>/` — `AGENTS.md:50`
-- **Error handling:** domain errors subclass a base in `shared/errors.py`; `infra/http/` maps them to HTTP status codes — `AGENTS.md:57`
-- **IDs:** UUIDs generated in the app, not by the DB — `AGENTS.md:58`
-- **Persistence / DB access:** repository Protocol in `<bc>/domain/`, SQL implementation in `<bc>/infra/postgres/` — `ARCHITECTURE.md:39`
-- **Migrations:** Alembic, one revision per change, never edit an applied one; files in `migrations/` — `AGENTS.md:60`
-- **Tests:** unit tests for `domain/` + `app/` with fake adapters; integration tests for `infra/postgres/` against a real Postgres — `AGENTS.md:61`
-- **Architecture tests:** import-linter enforces BC independence and layer order (`make arch-test`) — `ARCHITECTURE.md` §How to read this graph
-- **Product rules:** reindex only the default branch (`AGENTS.md:52`); every Knowledge answer carries a citation or says it found nothing (`AGENTS.md:59`)
+- **Module wiring / registration:** each `<bc>/module.py` wires its adapters and returns a `Module` (router + subscribers); `main.py` registers every module — `backend/app/shared/module.py:11`, `backend/app/main.py:14`
+- **Layering:** `domain/` imports only stdlib + `shared/errors.py`; ports are `typing.Protocol` in `domain/`; adapters in `infra/<vendor>/` — `backend/.importlinter:14`, `backend/.importlinter:27`, `docs/bc-map.md:28`
+- **Inter-module communication:** no BC imports another BC; cross-BC links only through events on `shared/events/bus.py` (in-memory to start) — `backend/app/shared/events/bus.py:20`, `backend/.importlinter:5`
+- **Events:** past-tense names, frozen dataclasses subclassing `Event` — `backend/app/shared/events/bus.py:13`
+- **Anti-corruption layer:** GitHub, Notion, Anthropic types never leave `infra/<vendor>/` — `AGENTS.md` §Dependency rule
+- **Error handling:** domain errors subclass a base in `shared/errors.py`; `infra/http/` maps them to HTTP status codes — `backend/app/shared/errors.py:4`, `backend/app/shared/http.py:29`
+- **IDs:** UUIDs generated in the app, not by the DB — `AGENTS.md` §Code conventions
+- **Persistence / DB access:** repository Protocol in `<bc>/domain/`, SQL implementation in `<bc>/infra/postgres/` — `ARCHITECTURE.md` §Where logic lives
+- **Migrations:** Alembic, one revision per change, never edit an applied one; files in `migrations/` — `migrations/versions/20261213_0000_0001_enable_pgvector.py:18`
+- **Tests:** unit tests for `domain/` + `app/` with fake adapters; integration tests for `infra/postgres/` against a real Postgres — `backend/tests/unit/test_smoke.py:6`, `backend/tests/integration/test_database.py:9`
+- **Architecture tests:** import-linter enforces BC independence, layer order, a pure domain and a context-free shared kernel (`make lint`) — `backend/.importlinter:5`
+- **Product rules:** reindex only the default branch; every Knowledge answer carries a citation or says it found nothing (`SPEC.md` AC-6, AC-11, AC-12)
 - **UI / styling:** not decided yet — see §Frontend
 
 ## Datastores
@@ -114,7 +114,7 @@ feature so `ui` tasks compose one system instead of inventing their own.
 ## Constraints & known tech-debt
 
 - No new bounded context without updating `ARCHITECTURE.md` and `docs/bc-map.md` first — `AGENTS.md`
-- The in-memory event bus loses events on restart and runs indexing in-process. Long indexing jobs will need a durable queue (Postgres-backed) — `ARCHITECTURE.md:38`
+- The in-memory event bus loses events on restart and runs indexing in-process. Long indexing jobs will need a durable queue (Postgres-backed) — `backend/app/shared/events/bus.py:1`
 - Deploy target (Railway vs Fly.io) is still open
 - Secrets (`.env*`, `secrets/`) are denied to agents by `.claude/settings.json`; new keys go in `.env.example`
 
