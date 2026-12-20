@@ -109,3 +109,15 @@ Four bounded contexts under `backend/app/`: `identity`, `sources`, `indexing`, `
 - Small commits, one logical change each, Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
 - Commit or push only when asked.
 - Do not commit `.idea/`, `.env`, `.claude/settings.local.json`, `.venv/`, `node_modules/` or `.next/`.
+
+### Feature log
+
+After every commit that changes a feature's code (the paths listed in `feature-1/README.md`,
+`feature-2/README.md` or a new `feature-N/README.md`), append one row to the "Commit log" table in
+`LOG.md`, and include it in the next commit:
+
+`| <YYYY-MM-DD HH:MM> | <short hash> | <feature-N> | <what changed, ≤10 words> | <metric> |`
+
+The metric is one number that shows progress: tests passed (`pytest -q` count), the `check.sh` result,
+or minutes since the feature's first prompt. If the commit gate blocked a commit first, also add a row to
+`CAPSTONE_LOG.md` › "Hook firings".
