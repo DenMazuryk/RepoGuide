@@ -49,15 +49,15 @@ File and test names per layer:
 - No framework imports. A use case returns domain objects, not DTOs.
 
 **infra/http/**
-- One transaction per request: the `get_connection` dependency does `async with get_engine().begin()`.
-- The current user comes from `get_current_user_id`: an `X-User-Id` UUID header. **This is a stub until
-  GitHub sign-in exists.** A missing or invalid header raises `UnauthorizedError` → 401.
-- DTOs are Pydantic models with `from_domain`. Keep request DTOs loose (`name: str`) and let the domain
-  validate, so errors come back in the `{"error": {code, message}}` body. Pydantic constraints would return
-  FastAPI's `{"detail": ...}` instead (snag #7, still open).
-- `POST` returns 201 and the created resource; list endpoints return a bare JSON array.
-- Routes have no `/<context>` prefix. Paths follow bc-map (`/workspaces`, `/auth/...`). Remove the
-  scaffold's `prefix="/<context>"` from `module.py` when the context gets its first route (snag #5).
+- Import `Connection` and `CurrentUserId` from `app.shared.http`; never define them per context.
+  (`CurrentUserId` is the `X-User-Id` stub until GitHub sign-in exists.)
+- DTOs are Pydantic models with `from_domain`. Type IDs as `uuid.UUID`; leave value rules (format, length)
+  to the domain. Malformed bodies already come back as `invalid_request` in the `{"error": ...}` shape.
+- `POST` returns 201 and the created resource; list endpoints return a bare JSON array; a uniqueness
+  conflict returns 409 through a domain `ConflictError`.
+- Routes have no `/<context>` prefix. Paths follow bc-map (`/workspaces`, `/repositories`). Remove the
+  scaffold's `prefix="/<context>"` from `module.py` when the context gets its first route.
+- API tests: `make_api_client(app.shared.db.get_connection)`.
 
 **module.py**
 - `build()` returns `Module(name=..., router=router, subscribers=[...])` and imports from inside its own context only.
