@@ -14,44 +14,60 @@ No MCP server: building a slice never needed a trip to an outside service.
 
 ## Install
 
-The plugin lives in this repo (`plugins/repoguide-dev`), listed by the local marketplace in
-`.claude-plugin/marketplace.json`. From the repo root, in Claude Code:
+In a Claude Code session:
 
 ```
-/plugin marketplace add ./
+/plugin marketplace add DenMazuryk/RepoGuide
 /plugin install repoguide-dev@repoguide
 ```
 
-From GitHub instead of a clone: `/plugin marketplace add DenMazuryk/RepoGuide`, then the same install.
-For one session without installing: `claude --plugin-dir plugins/repoguide-dev`.
+From the terminal, the second step is `claude plugin install repoguide-dev@repoguide`.
+Working in a clone, `/plugin marketplace add ./` also works.
+
+Check locally before publishing:
+
+```bash
+claude plugin validate ./plugins/repoguide-dev      # manifest, skills, commands, hooks
+claude plugin validate .                            # .claude-plugin/marketplace.json
+claude --plugin-dir ./plugins/repoguide-dev         # one session with the plugin, no install
+```
 
 Claude Code runs an installed **copy** (`~/.claude/plugins/cache/repoguide/repoguide-dev/<version>/`).
 After changing files here, bump `version` in `.claude-plugin/plugin.json`, then run
-`/plugin marketplace update repoguide` and `/plugin update repoguide-dev@repoguide`.
+`/plugin marketplace update repoguide` (and `/reload-plugins`).
 
 Needs: Docker (Postgres on :5433), `uv`, `pnpm`, `python3`, and `gh` logged in for the PR step.
 
 ## Commands
 
-The skills are invoked as slash commands. Arguments in `<>` are required.
+| Command | What it does |
+|---|---|
+| `/repoguide-dev:new-migration <what> [--context <bc>]` | Next numbered Alembic migration in house style (id and `down_revision` picked for you), SQL from the conventions, then an up/down/up round trip with `\d <table>` |
+| `/repoguide-dev:feature-scaffold <context> <Entity> [description]` | The whole vertical slice, layer by layer (see Skills) |
+| `/repoguide-dev:feature-tests <context> [unit\|integration\|all\|full]` | The scoped check chain in one step |
+| `/repoguide-dev:feature-ship [context] [slice]` | Preflight, gate, commits per layer, push plan, PR. User-only |
 
-| Command | What it does | Replaces (LOG.md stage 1) |
-|---|---|---|
-| `/repoguide-dev:feature-scaffold <context> <Entity> [description]` | Plans the slice (scout, shape table, ≤3 up-front questions), then builds domain → migration → Postgres → use cases → HTTP, each layer with tests and a green check before the next, then the full gate | prompts #2, #5, #7, #9, the migration routine, mid-flight decisions |
-| `/repoguide-dev:feature-tests <context> [unit\|integration\|all\|full]` | Scoped check chain: pytest, ruff check + format, import contracts, mypy, advisory mypy over tests; a per-step table decided on exit codes | prompts #3, #6, #8, #10 |
-| `/repoguide-dev:feature-ship [context] [slice]` | Preflight (branch, `gh`, denied push, open PR), full gate, one Conventional Commit per layer, push (by the user when settings deny it), PR with summary and test plan. User-only | prompts #11–#15, snags #8–#9 |
+Examples:
+
+```
+/repoguide-dev:new-migration create notion_pages table --context sources
+/repoguide-dev:feature-scaffold sources Repository connect a GitHub repo to a workspace (full_name, default_branch); list repos I connected
+/repoguide-dev:feature-tests sources all
+/repoguide-dev:feature-tests identity full
+/repoguide-dev:feature-ship sources Repository
+```
 
 Sub-agent: `repoguide-dev:pattern-scout` (read-only) finds the closest existing slice and returns the files to
 copy per layer, the next migration id, missing shared fixtures, bc-map drift and name collisions.
-`/feature-scaffold` dispatches it in step 0.
+`/feature-scaffold` dispatches it in step 0; it can also be asked directly ("how did we do X before?").
 
 ## Skills
 
-| Skill | Files | Notes |
+| Skill | Triggers (Claude loads it when you say…) | What's inside |
 |---|---|---|
-| `feature-scaffold` | `SKILL.md`; `conventions.md` (per-layer how-to; the decisions live in `docs/bc-map.md` › Code conventions); `scripts/new_migration.py` (next numbered migration in house style); `scripts/migration_roundtrip.sh` (up, down, up, `\d`); `templates/conftest_integration.py.tmpl` (shared `db_conn`, `make_api_client`); `templates/test_table_matches_db.py.tmpl` (domain `*_MAX_LENGTH` = DB = Core Table); `templates/test_repository_contract.py.tmpl` (one suite for the fake and Postgres) | Placeholders: `__CONTEXT__`, `__ENTITY__`, `__ENTITY_MODULE__`, `__ENTITY_UPPER__`, `__MODULE__`, `__TABLE__` |
-| `feature-tests` | `SKILL.md`; `scripts/check.sh <context> [scope]` | Prints only the failing logs; exit 0 = green, 64 = bad arguments |
-| `feature-ship` | `SKILL.md`; `scripts/preflight.sh` | Prints `BRANCH`, `DEFAULT`, `DIRTY`, `GH`, `PUSH`, `EXISTING_PR` |
+| `feature-scaffold` | "add <Entity> to <context>", "scaffold a slice / feature / entity", "new endpoint for <entity> with migration and tests", or one layer done "the house way" | `SKILL.md` (step 0 plan → layers 1–5 → gate); `conventions.md` (per-layer how-to; decisions live in `docs/bc-map.md`); `scripts/new_migration.py`, `scripts/migration_roundtrip.sh`; `templates/` for the shared `conftest.py`, the shape drift test (domain `*_MAX_LENGTH` = DB = Core Table) and one repository test suite for the fake and Postgres |
+| `feature-tests` | "run the tests / lint / typecheck for <context>", after changing `backend/app/<context>/`, and as the pre-ship gate (`full`) | `scripts/check.sh <context> [scope]`: pytest, ruff check + format, import contracts, mypy, advisory mypy over tests; prints only failing logs; exit 0 = green |
+| `feature-ship` | only when you type it (`disable-model-invocation`): commit, push, open a PR, "ship" a slice | `scripts/preflight.sh` (`BRANCH`, `DEFAULT`, `GH`, `PUSH`, `EXISTING_PR`), commit table per layer, PR body template |
 
 ## Hooks
 
