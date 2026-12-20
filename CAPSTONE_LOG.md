@@ -50,6 +50,8 @@ listed separately and do not count as catches.
 |---|---|---|---|
 | F2, 16:50–16:55 | `check_boundaries.py` | 22 runs, 12 checked files under `backend/app/`, **0 blocks**. The one risky import (Sources → identity's `get_connection`) was designed out in step 0, so there was nothing to block | no catch |
 
+| 17:20–17:22 | `commit_gate.py` 0.2.0 | Did **not** fire on 7 commits: the commands were multi-line, and the pattern only matched `git commit` at the start of the string or after `;&\|(`. The commits were docs, plugin and scripts only, so a working gate would have passed them | gap in the hook, not a catch; fixed in 0.3.1 (`re.MULTILINE`, leading whitespace) |
+
 Hook tests (not catches): the boundary hook against 12 crafted payloads (6 blocked, 6 allowed), and the commit
 gate against a deliberately broken file (blocked in 4.2 s on ruff) and a docs-only commit (passed).
 
