@@ -1,0 +1,60 @@
+# Release notes pipeline, suggest mode: generates docs/CHANGELOG.md changes as a patch artifact.
+# It never commits, pushes or opens a PR; a human applies the patch (`git apply release.patch`) and reviews.
+# Needs the repository secret ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions).
+name: release-notes
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Heading for the new section, e.g. v0.2.0"
+        required: true
+        default: "Unreleased"
+      since:
+        description: "Start ref (default: the latest tag)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags and full history for <tag>..HEAD
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code CLI (used by the Agent SDK)
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Generate release notes (max 8 turns, schema-validated, coverage-checked)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VERSION: ${{ inputs.version }}
+          SINCE: ${{ inputs.since }}
+        run: |
+          args=(--version "$VERSION" --json-out release-notes.json)
+          [ -n "$SINCE" ] && args+=(--since "$SINCE")
+          uv run scripts/release-notes/generate_release_notes.py "${args[@]}"
+
+      - name: Build the suggestion patch
+        run: |
+          git add --intent-to-add docs/CHANGELOG.md
+          git diff -- docs/CHANGELOG.md > release.patch
+          test -s release.patch
+          { echo '### Suggested CHANGELOG'; echo '```diff'; cat release.patch; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes-${{ inputs.version }}
+          path: |
+            release.patch
+            release-notes.json

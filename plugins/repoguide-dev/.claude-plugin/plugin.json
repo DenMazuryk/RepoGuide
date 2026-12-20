@@ -1,8 +1,19 @@
 {
   "name": "repoguide-dev",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "description": "RepoGuide's own dev workflow: scaffold a bounded-context slice layer by layer, run the scoped check chain, and ship it as per-layer commits plus a PR. Built from LOG.md (stage 1).",
   "author": {
-    "name": "RepoGuide team"
-  }
+    "name": "DenMazuryk",
+    "url": "https://github.com/DenMazuryk"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/DenMazuryk/RepoGuide/tree/master/plugins/repoguide-dev",
+  "repository": "https://github.com/DenMazuryk/RepoGuide",
+  "keywords": [
+    "fastapi",
+    "hexagonal",
+    "bounded-context",
+    "alembic",
+    "tdd"
+  ]
 }

@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 CONTEXTS = ("identity", "sources", "indexing", "knowledge")
-COMMIT_RE = re.compile(r"(?:^|[;&|(]\s*)git\s+(?:-C\s+\S+\s+)?commit(?![\w-])")
+COMMIT_RE = re.compile(r"(?:^\s*|[;&|(]\s*)git\s+(?:-C\s+\S+\s+)?commit(?![\w-])", re.MULTILINE)
 APP_RE = re.compile(r"^backend/app/(?P<ctx>[a-z_]+)/")
 TEST_RE = re.compile(r"^backend/tests/(?:unit|integration)/test_(?P<ctx>[a-z]+)_")
 CHECK = Path(__file__).resolve().parents[1] / "skills" / "feature-tests" / "scripts" / "check.sh"

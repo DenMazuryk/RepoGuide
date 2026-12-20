@@ -2,13 +2,14 @@
   "name": "repoguide",
   "description": "RepoGuide's project-local Claude Code plugins.",
   "owner": {
-    "name": "RepoGuide team"
+    "name": "DenMazuryk",
+    "url": "https://github.com/DenMazuryk"
   },
   "plugins": [
     {
       "name": "repoguide-dev",
       "source": "./plugins/repoguide-dev",
-      "description": "Project-specific skills, boundary hook and pattern scout for RepoGuide."
+      "description": "RepoGuide dev workflow: scaffold, check and ship a bounded-context slice; /new-migration; import-boundary and commit-gate hooks; pattern-scout agent."
     }
   ]
 }
