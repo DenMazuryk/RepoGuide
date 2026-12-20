@@ -5,9 +5,8 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.identity.infra.http.handler import get_connection
 from app.main import create_app
-from app.shared.db import get_engine
+from app.shared.db import get_connection, get_engine
 from app.shared.events import bus
 
 pytestmark = pytest.mark.integration

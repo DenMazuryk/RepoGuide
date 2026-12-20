@@ -1,0 +1,14 @@
+{
+  "name": "repoguide",
+  "description": "RepoGuide's project-local Claude Code plugins.",
+  "owner": {
+    "name": "RepoGuide team"
+  },
+  "plugins": [
+    {
+      "name": "repoguide-dev",
+      "source": "./plugins/repoguide-dev",
+      "description": "Project-specific skills, boundary hook and pattern scout for RepoGuide."
+    }
+  ]
+}

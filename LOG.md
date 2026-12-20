@@ -116,3 +116,121 @@ Scope: domain + migration + repository + use cases + `POST/GET /workspaces` + un
 - `owner_id` has no FK until `users` exists.
 - mypy does not check `tests/`.
 
+
+---
+
+# Stage 3: second slice built with the plugin
+
+Slice: `Repository` in **Sources**. A member connects a GitHub repo (record only: `full_name`,
+`default_branch`, `workspace_id`, `connected_by`; no GitHub App call) and lists the repos they connected.
+`POST /repositories`, `GET /repositories`. Same shape as the stage-1 Workspace slice, for comparison.
+Plugin: `repoguide-dev` 0.1.0 (PR #2). Branch: `feat/sources-repository`.
+
+Rules for this log:
+- A plugin command (`/repoguide-dev:…`) counts as **one** prompt, whatever it runs inside.
+- A "free prompt" is anything else the user types: corrections, follow-ups, "run X".
+- Hook runs come from `.claude/logs/boundary-hook.jsonl` (exact), not from memory.
+
+## Timing
+
+| Mark | Time |
+|---|---|
+| First prompt | 2026-12-20 16:50 |
+| First green `check.sh sources full` | 2026-12-20 16:55 |
+| Total | ~5 min (16:50:17 → 16:55:21), 1 prompt + 1 answered question round |
+| Stage 1 baseline | ~10 min, 10 prompts (to the first green `make test`) |
+
+## Prompts (verbatim)
+
+| # | Time | Prompt | Kind (plugin / free) | Why it was needed |
+|---|---|---|---|---|
+| 1 | 16:50 | `/repoguide-dev:feature-scaffold sources Repository connect a GitHub repo to a workspace (full_name, default_branch); list repos I connected.` | plugin | Start of the slice. The skill asked 3 up-front questions in one round (shared deps → move to `app.shared`; naming → follow bc-map; duplicates → 409). Answers to the skill's own question round are not counted as prompts |
+| 2 | 16:56 | `/repoguide-dev:feature-ship sources Repository` | plugin | Commits, push, PR |
+| 3 | 16:58 | `! git push -u origin feat/sources-repository` (run by the user) | free (shell) | `git push` is denied for Claude; the preflight said so up front, so it was planned, not a surprise |
+| 4 | 16:58 | "add the push and PR URL to LOG.md and commit" | free | LOG.md was committed before the push, so the push and PR weren't in it |
+
+## Checks (run by the plugin or by hand)
+
+| # | Time | Command | Run by (plugin / hand) | Result | Note |
+|---|---|---|---|---|---|
+| 1 | 16:52 | `check.sh identity all` (after moving the dependencies to shared) | plugin | ❌ ruff E501 | long docstring in `shared/db.py` |
+| 2 | 16:52 | `check.sh identity all` | plugin | ✅ 8/8 | identity still green on the shared dependencies |
+| 3 | 16:52 | `check.sh sources unit` | plugin | ❌ ruff E501 | long docstring in `sources/domain/repository.py` |
+| 4 | 16:52 | `check.sh sources unit` | plugin | ✅ 26 domain tests | |
+| 5 | 16:53 | `new_migration.py` → 0003, then `migration_roundtrip.sh repositories` | plugin | ✅ up/down/up, `\d` shows the unique and CHECK indexes | id and chain picked automatically; no template rewrite needed (stage-1 snags #2–3 gone) |
+| 6 | 16:53 | `check.sh sources integration` | plugin | ❌ 1 test + E501 | a test bug (ordering), see snag #3 |
+| 7 | 16:53 | `check.sh sources integration` | plugin | ✅ | |
+| 8 | 16:54 | `check.sh sources all` (layer 4) | plugin | ✅ | |
+| 9 | 16:55 | `check.sh sources all` (layer 5) | plugin | ✅ | |
+| 10 | 16:55 | `check.sh sources full` | plugin | ✅ make test, lint, typecheck | **green**; 95 backend tests |
+| 11 | 16:52–16:55 | `ruff check --fix` + `ruff format` after writing or rendering files (5 times) | hand | ✅ | not part of check.sh, see backlog #6 |
+| 12 | 16:55 | `pytest -q` (count only) | hand | ✅ 95 passed | |
+| 13 | 16:56 | summarise `.claude/logs/boundary-hook.jsonl` | hand | 22 runs | |
+| 14 | 16:57 | `preflight.sh` | plugin | ✅ `GH=ok`, `PUSH=denied` | both stage-1 ship blockers (#8–9) found before committing |
+| 15 | 16:57 | `check.sh sources full` (ship gate) | plugin | ✅ | |
+| 16 | 16:58 | `gh pr create --base feat/repoguide-dev-plugin` | plugin | ✅ [PR #3](https://github.com/DenMazuryk/RepoGuide/pull/3), 11 commits | stacked on PR #2; base chosen by hand (snag #7) |
+
+## Hook
+
+| Metric | Count |
+|---|---|
+| Runs (all Edit/Write/MultiEdit) | 22 |
+| Checked (files under `backend/app/`) | 12 |
+| Blocked | **0** |
+| Writes that bypassed the hook (done through Bash) | 6: `shared/db.py`, the first edit of `shared/http.py`, `tests/integration/conftest.py`, the drift test, the contract test, and the migration via `new_migration.py` |
+
+| # | Time | File | What it caught | How it was fixed |
+|---|---|---|---|---|
+| — | — | — | Nothing. The cross-context import (Sources → identity's `get_connection`) was avoided by design in step 0: the scout flagged it and the question round moved it to `app.shared`, so the hook had nothing to block | — |
+
+## Snags (errors, rollbacks, rework)
+
+| # | Time | What broke | Cause | Fix |
+|---|---|---|---|---|
+| 1 | 16:51 | Sources had no per-request connection or user dependency it could use | Both lived in `identity/infra/http/handler.py`; the stage-1 slice put them there and the plugin's conventions described them without saying where they live | Moved them to `app.shared.db` / `app.shared.http`; identity now imports them (user's choice in the question round) |
+| 2 | 16:52–16:55 | ruff E501 four times (3 docstrings, 1 test line) | check.sh reports E501 but nothing fixes it first; ruff can't autofix docstrings | Shortened by hand each time |
+| 3 | 16:53 | `test_transaction_stays_usable_after_a_duplicate` failed | My test expected insertion order; with equal `connected_at` the rule is order by `id` | Fixed the test's expectation, not the adapter |
+| 4 | 16:54 | A malformed `workspace_id` would return FastAPI's `{"detail": ...}` | Stage-1 snag #7 came back: the "keep DTOs loose" workaround can't apply to a UUID field | Fixed for good: a `RequestValidationError` handler in `shared/http.py` → `invalid_request` (422) |
+| 5 | 16:54 | The contract template didn't fit Sources | It hard-codes Workspace's shape: the port in `domain/repository.py`, `list_by_owner`, `create(name, …)` | 3 hand edits after rendering, plus 2 extra tests for the duplicate rule |
+| 6 | 16:50 | Plugin edits under `plugins/` don't take effect | `/plugin install` copies to `~/.claude/plugins/cache/.../0.1.0`; the session runs the copy | No impact this run; noted for plugin development |
+| 7 | 16:57 | The preflight suggested `master` as the PR base, but this branch is stacked on `feat/repoguide-dev-plugin` (PR #2) | `preflight.sh` reads only `origin/HEAD` | Used the stacked base by hand (`git merge-base --is-ancestor`) |
+
+## Where the plugin did NOT help (written by hand): backlog for plugin v0.2
+
+| # | What was done by hand | Why the plugin didn't cover it | Plugin change it suggests |
+|---|---|---|---|
+| 1 | Moved `get_connection` / `CurrentUserId` to `app.shared` | The conventions named them but the code kept them in identity | Done in code and bc-map; v0.2 step 0 should check that `app.shared.http` has them |
+| 2 | Adapted the contract suite (port path, list method, factory) | The template is Workspace-shaped | Placeholders for the port module, list method and factory, or generate from the shape table |
+| 3 | Uniqueness: DB index, SAVEPOINT + `IntegrityError` → `ConflictError`, the same rule in the fake, API 409 test | No pattern in the plugin for a unique rule | Recorded in bc-map ("Uniqueness"); add a template test and a conventions entry |
+| 4 | `RequestValidationError` → `invalid_request` | Stage-1 open item; the plugin only had a workaround | Fixed in `shared/http.py`; conventions.md updated to drop the workaround |
+| 5 | Rendering templates with `sed` and 6 placeholders | No render script | `render_template.py <tmpl> --context … --entity …` that also runs `ruff --fix` + `format`, and goes through Write so the hook sees it |
+| 6 | `ruff check --fix` + `ruff format` 5 times, E501 by hand 4 times | check.sh only checks | Add a `fix` step to check.sh (autofix first, then check); keep docstrings ≤ 100 in the templates |
+| 7 | Writes through Bash skip the hook (6 files) | The hook matches Edit/Write/MultiEdit only | Make the render script use Write, or also run a `lint-imports` pass on PostToolUse Bash (cheap: ~1 s) |
+| 8 | No `RepositoryConnected` event | The question round had 3 slots; events weren't asked | Ask about events whenever bc-map lists the use case as publishing one |
+| 9 | All of LOG.md | Measuring is outside the plugin | Optional: a `--log` mode that appends checks and timings to LOG.md |
+| 10 | bc-map conventions and Sources' use case list updated by hand at the end | The skill says "add to bc-map" but has no step for it | A step-6 item: diff the conventions used against bc-map and propose edits |
+| 11 | Picked the PR base for a stacked branch | `preflight.sh` assumes the default branch | Detect the nearest pushed ancestor branch with an open PR and suggest it as `BASE` |
+| 12 | Split commits outside the layer table (identity refactor, plugin, `.gitignore`) and couldn't split one file's hunks (`shared/http.py` has 2 changes) | The commit table covers only the slice's own layers; `git add -p` is interactive | Add `refactor(<other ctx>)`, `chore(plugin)` rows; keep each shared change in its own step so it lands in its own commit |
+| 13 | A follow-up commit just to record the push and PR in LOG.md | The skill commits docs before the push and PR exist | Commit LOG.md last, after the PR is open (or have the skill append the PR URL and make one final docs commit) |
+
+## Stage 1 vs stage 3
+
+| Metric | Stage 1 (by hand) | Stage 3 (plugin) |
+|---|---|---|
+| Time to green | ~10 min | **~5 min** |
+| Prompts (total / free) | 10 / 10 | **1 / 0** to green (+1 question round inside the plugin); **4 / 2** to an open PR (2 plugin commands, the push, and this LOG follow-up) |
+| Check runs | 21 by hand | 10 by the plugin (`check.sh` ×9, round trip ×1) + 7 by hand (ruff fix ×5, pytest count, hook log) |
+| Snags | 9 | 7 (2 were stage-1 leftovers, now fixed for good: #1 shared deps, #4 error shape) |
+| Hook blocks | n/a | 0 (the risky import was designed out in step 0) |
+| Decisions re-made mid-flight | 5 (snags #1, #4–7) | 0; all 3 asked up front |
+
+---
+
+# Commit log
+
+One row per commit that changes a feature's code (rule: AGENTS.md › Feature log).
+
+| Time | Commit | Feature | What changed | Metric |
+|---|---|---|---|---|
+| 2026-12-20 15:58 | `2de8fb6`…`bdfa730` | feature-1 | Workspace slice, 6 commits (backfilled) | 32 backend tests passed |
+| 2026-12-20 16:57 | `1e3f98c`…`0003605` | feature-2 | Repository slice, 7 commits (backfilled) | 95 backend tests passed |

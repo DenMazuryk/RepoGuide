@@ -1,0 +1,27 @@
+{
+  "description": "Block edits that break RepoGuide's bounded-context import rules, and commits while the check chain is red.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check_boundaries.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_gate.py\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
