@@ -146,6 +146,8 @@ Rules for this log:
 |---|---|---|---|---|
 | 1 | 16:50 | `/repoguide-dev:feature-scaffold sources Repository connect a GitHub repo to a workspace (full_name, default_branch); list repos I connected.` | plugin | Start of the slice. The skill asked 3 up-front questions in one round (shared deps → move to `app.shared`; naming → follow bc-map; duplicates → 409). Answers to the skill's own question round are not counted as prompts |
 | 2 | 16:56 | `/repoguide-dev:feature-ship sources Repository` | plugin | Commits, push, PR |
+| 3 | 16:58 | `! git push -u origin feat/sources-repository` (run by the user) | free (shell) | `git push` is denied for Claude; the preflight said so up front, so it was planned, not a surprise |
+| 4 | 16:58 | "add the push and PR URL to LOG.md and commit" | free | LOG.md was committed before the push, so the push and PR weren't in it |
 
 ## Checks (run by the plugin or by hand)
 
@@ -166,6 +168,7 @@ Rules for this log:
 | 13 | 16:56 | summarise `.claude/logs/boundary-hook.jsonl` | hand | 22 runs | |
 | 14 | 16:57 | `preflight.sh` | plugin | ✅ `GH=ok`, `PUSH=denied` | both stage-1 ship blockers (#8–9) found before committing |
 | 15 | 16:57 | `check.sh sources full` (ship gate) | plugin | ✅ | |
+| 16 | 16:58 | `gh pr create --base feat/repoguide-dev-plugin` | plugin | ✅ [PR #3](https://github.com/DenMazuryk/RepoGuide/pull/3), 11 commits | stacked on PR #2; base chosen by hand (snag #7) |
 
 ## Hook
 
@@ -208,13 +211,14 @@ Rules for this log:
 | 10 | bc-map conventions and Sources' use case list updated by hand at the end | The skill says "add to bc-map" but has no step for it | A step-6 item: diff the conventions used against bc-map and propose edits |
 | 11 | Picked the PR base for a stacked branch | `preflight.sh` assumes the default branch | Detect the nearest pushed ancestor branch with an open PR and suggest it as `BASE` |
 | 12 | Split commits outside the layer table (identity refactor, plugin, `.gitignore`) and couldn't split one file's hunks (`shared/http.py` has 2 changes) | The commit table covers only the slice's own layers; `git add -p` is interactive | Add `refactor(<other ctx>)`, `chore(plugin)` rows; keep each shared change in its own step so it lands in its own commit |
+| 13 | A follow-up commit just to record the push and PR in LOG.md | The skill commits docs before the push and PR exist | Commit LOG.md last, after the PR is open (or have the skill append the PR URL and make one final docs commit) |
 
 ## Stage 1 vs stage 3
 
 | Metric | Stage 1 (by hand) | Stage 3 (plugin) |
 |---|---|---|
 | Time to green | ~10 min | **~5 min** |
-| Prompts (total / free) | 10 / 10 | **1 / 0** (+1 question round inside the plugin) |
+| Prompts (total / free) | 10 / 10 | **1 / 0** to green (+1 question round inside the plugin); **4 / 2** to an open PR (2 plugin commands, the push, and this LOG follow-up) |
 | Check runs | 21 by hand | 10 by the plugin (`check.sh` ×9, round trip ×1) + 7 by hand (ruff fix ×5, pytest count, hook log) |
 | Snags | 9 | 7 (2 were stage-1 leftovers, now fixed for good: #1 shared deps, #4 error shape) |
 | Hook blocks | n/a | 0 (the risky import was designed out in step 0) |
