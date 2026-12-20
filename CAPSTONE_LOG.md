@@ -59,3 +59,12 @@ commit could have slipped past. Real firings from now on are appended to this ta
 ## Commit log
 
 See [LOG.md](LOG.md) › "Commit log" (one line per feature commit, per the rule in AGENTS.md).
+
+## Module deliverables
+
+| # | Deliverable | Status | Where |
+|---|---|---|---|
+| 1 | Public plugin repo: 1 command, 1 skill, 1 hook, +1 more | ✅ | `DenMazuryk/RepoGuide` › `plugins/repoguide-dev`: command `/new-migration`; skills `feature-scaffold`, `feature-tests`, `feature-ship`; hooks `check_boundaries.py`, `commit_gate.py`; agent `pattern-scout`; `LICENSE` (MIT); root `.claude-plugin/marketplace.json` |
+| 2 | README in 5 sections | ✅ | Purpose / Install / Commands / Skills / Hooks in `plugins/repoguide-dev/README.md` |
+| 3 | SDK script: release notes pipeline | ✅ | `scripts/release-notes/` (Python, `claude-agent-sdk`) + `.github/workflows/release-notes.yml`. First run on `v0.1.0..HEAD`: 25 commits, 3 turns out of 8, schema pass, coverage 25/25, the patch applies in a separate worktree |
+| 4 | F1 by hand, F2 with the plugin, LOG.md | ✅ | `feature-1/`, `feature-2/`, PRs #1 and #3 (#3's description names the plugin and its commands), [LOG.md](LOG.md) |
