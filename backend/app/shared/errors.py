@@ -25,3 +25,7 @@ class ValidationError(AppError):
 
 class ForbiddenError(AppError):
     code = "forbidden"
+
+
+class UnauthorizedError(AppError):
+    code = "unauthorized"

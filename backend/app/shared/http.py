@@ -8,6 +8,7 @@ from app.shared.errors import (
     ConflictError,
     ForbiddenError,
     NotFoundError,
+    UnauthorizedError,
     ValidationError,
 )
 
@@ -16,6 +17,7 @@ STATUS_BY_ERROR: dict[type[AppError], int] = {
     ConflictError: 409,
     ValidationError: 422,
     ForbiddenError: 403,
+    UnauthorizedError: 401,
 }
 
 
