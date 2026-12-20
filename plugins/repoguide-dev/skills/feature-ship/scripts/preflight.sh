@@ -31,10 +31,17 @@ fi
 if command -v gh >/dev/null 2>&1; then
   if gh auth status >/dev/null 2>&1; then GH=ok; say gh "installed, logged in"
   else GH=unauthenticated; say gh "installed, NOT logged in: user runs: ! gh auth login"; fi
-  EXISTING_PR="$(gh pr view --json url -q .url 2>/dev/null || true)"
-  [[ -n "$EXISTING_PR" ]] && say pr "already open: $EXISTING_PR"
+  # `gh pr view` returns the branch's latest PR in any state, so a merged PR looked "open".
+  EXISTING_PR="$(gh pr list --head "$BRANCH" --state open --json url -q '.[0].url // empty' 2>/dev/null || true)"
+  MERGED_PR=""
+  if [[ -n "$EXISTING_PR" ]]; then
+    say pr "already open: $EXISTING_PR"
+  else
+    MERGED_PR="$(gh pr list --head "$BRANCH" --state merged --json url -q '.[0].url // empty' 2>/dev/null || true)"
+    [[ -n "$MERGED_PR" ]] && say pr "branch already merged in $MERGED_PR: create a new feature branch"
+  fi
 else
-  GH=missing; EXISTING_PR=""
+  GH=missing; EXISTING_PR=""; MERGED_PR=""
   say gh "MISSING: user runs: ! brew install gh && gh auth login"
 fi
 
@@ -58,3 +65,4 @@ echo "DIRTY=$DIRTY"
 echo "GH=$GH"
 [[ "$PUSH" == allowed ]] && echo "PUSH=allowed" || echo "PUSH=denied"
 echo "EXISTING_PR=$EXISTING_PR"
+echo "MERGED_PR=$MERGED_PR"

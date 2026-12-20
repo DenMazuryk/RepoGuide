@@ -19,7 +19,8 @@ Run `bash <this skill's base directory>/scripts/preflight.sh` and read the `KEY=
   `! brew install gh && gh auth login` (or `! gh auth login`). Carry on with the commits meanwhile.
 - `PUSH=denied`: Claude must not try `git push`, because it fails without a prompt (`.claude/settings.json`
   denies it). Plan for the user to run `! git push -u origin <branch>`. Don't suggest weakening the rule.
-- `EXISTING_PR` set: you'll push new commits to that PR; don't create another.
+- `EXISTING_PR` set (an **open** PR for this branch): you'll push new commits to that PR; don't create another.
+- `MERGED_PR` set: this branch was already merged. Create `feat/<context>-<slice>` before any commit, then open a new PR.
 
 ## 2. Gate
 
