@@ -1,0 +1,71 @@
+"""One suite for every __ENTITY__Repository implementation: the unit-test fake and Postgres.
+
+If the fake drifts from the adapter (filtering, ordering), this fails, instead of unit tests
+staying green while prod behaves differently (LOG.md step 7).
+Created by /feature-scaffold (test_repository_contract.py.tmpl).
+Add a test here for every port method and rule.
+"""
+
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.__CONTEXT__.domain.__ENTITY_MODULE__ import __ENTITY__
+from app.__CONTEXT__.domain.repository import __ENTITY__Repository
+from app.__CONTEXT__.infra.postgres.__MODULE__ import Postgres__ENTITY__Repository
+from tests.unit.fakes import Fake__ENTITY__Repository
+
+pytestmark = pytest.mark.integration
+
+NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+
+IMPLEMENTATIONS: dict[str, Callable[[AsyncConnection], __ENTITY__Repository]] = {
+    "fake": lambda _conn: Fake__ENTITY__Repository(),
+    "postgres": Postgres__ENTITY__Repository,
+}
+
+
+@pytest.fixture(params=sorted(IMPLEMENTATIONS))
+def repo(request: pytest.FixtureRequest, db_conn: AsyncConnection) -> __ENTITY__Repository:
+    return IMPLEMENTATIONS[request.param](db_conn)
+
+
+def make(owner_id: uuid.UUID, created_at: datetime = NOW) -> __ENTITY__:
+    # ADAPT to the entity's create() signature (fill required fields with valid values).
+    return __ENTITY__.create("Item", owner_id, created_at)
+
+
+async def test_added_item_is_listed_for_its_owner(repo: __ENTITY__Repository) -> None:
+    owner_id = uuid.uuid4()
+    item = make(owner_id)
+
+    await repo.add(item)
+
+    assert await repo.list_by_owner(owner_id) == [item]
+
+
+async def test_list_filters_by_owner_and_orders_oldest_first(repo: __ENTITY__Repository) -> None:
+    owner_id = uuid.uuid4()
+    newer = make(owner_id, NOW + timedelta(minutes=1))
+    older = make(owner_id, NOW)
+    others = make(uuid.uuid4(), NOW)
+    for item in (newer, older, others):
+        await repo.add(item)
+
+    assert await repo.list_by_owner(owner_id) == [older, newer]
+
+
+async def test_same_created_at_is_ordered_by_id(repo: __ENTITY__Repository) -> None:
+    owner_id = uuid.uuid4()
+    items = [make(owner_id, NOW) for _ in range(3)]
+    for item in items:
+        await repo.add(item)
+
+    assert await repo.list_by_owner(owner_id) == sorted(items, key=lambda i: i.id)
+
+
+async def test_list_for_owner_without_items_is_empty(repo: __ENTITY__Repository) -> None:
+    assert await repo.list_by_owner(uuid.uuid4()) == []
