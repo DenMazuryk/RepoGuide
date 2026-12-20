@@ -1,0 +1,17 @@
+{
+  "description": "Block edits that would break RepoGuide's bounded-context import rules before they land.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check_boundaries.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

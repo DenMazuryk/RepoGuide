@@ -13,7 +13,7 @@ Glossary and full structure: [docs/bc-map.md#knowledge](../../docs/bc-map.md#kno
 - Terms: Conversation, Question, Answer, Citation, Onboarding Guide. Use exactly these; no synonyms.
 - Listens to: `SourceIndexed`. It switches chat to the new Index Version and regenerates the guide.
 - `QuestionAsked`, `AnswerGenerated`, `AnswerRated` and `OnboardingGuideGenerated` stay inside this context. No other context subscribes to them.
-- Ports in `domain/ports.py`: `ConversationRepo`, `GuideRepo`, `VectorStore`, `LLMClient`.
+- Ports in `domain/ports.py`: `ConversationRepository`, `GuideRepository`, `VectorStore`, `LLMClient`.
 
 ## Prohibitions
 
