@@ -55,12 +55,13 @@ The reference implementation is `backend/app/identity/`.
 | Use cases | callable classes `<Verb><Noun>` in `app/service.py`; the snake_case names in the structure blocks below are use cases | `create_workspace` → `CreateWorkspace` |
 | Time | `Entity.create(..., now)`; use cases take `clock: Clock = utc_now` | |
 | Postgres adapter | `Postgres<Entity>Repository` in `infra/postgres/<entity>_repo.py`; takes an `AsyncConnection` and never commits | `workspace_repo.py` |
-| Transactions | one per HTTP request (`get_connection` does `engine.begin()`) | |
+| Transactions | one per HTTP request: `app.shared.db.get_connection` (`engine.begin()`), used through `app.shared.http.Connection` | |
 | Routes | no `/<bc>` prefix; paths as listed below. Drop the scaffold's prefix in `module.py` with the first route | `/workspaces` |
-| Current user | stub until GitHub sign-in: `X-User-Id` UUID header; missing or invalid → `UnauthorizedError` (401) | |
-| Validation | request DTOs stay loose and the domain validates, so errors use the `{"error": {code, message}}` body | `name: str` |
+| Current user | stub until GitHub sign-in: `app.shared.http.CurrentUserId` reads the `X-User-Id` UUID header; missing or invalid → `UnauthorizedError` (401) | |
+| Validation | the domain validates values (code per rule, 422); malformed bodies (missing field, bad UUID) map to `invalid_request` (422). Both use the `{"error": {code, message}}` body | `invalid_repository_full_name` |
 | Fakes | `backend/tests/unit/fakes.py`; one shared repository test suite runs against both the fake and Postgres | |
 | Integration fixtures | `db_conn` and `make_api_client` in `backend/tests/integration/conftest.py`; every test is rolled back | |
+| Uniqueness | a DB unique index; the adapter inserts in a SAVEPOINT and turns the violation into a domain `ConflictError` (409); the fake enforces the same rule | `RepositoryAlreadyConnected` |
 
 ---
 
@@ -108,7 +109,7 @@ Connecting repositories and Notion pages, receiving GitHub push webhooks.
 sources/
   domain/    repository.py (Repository entity), notion_page.py, webhook_delivery.py, errors.py,
              ports.py (RepositoryRepository, NotionPageRepository, GitHubClient, NotionClient)
-  app/       service.py (connect_repository, import_notion_page, handle_push, mark_needs_attention)
+  app/       service.py (connect_repository, list_connected_repositories, import_notion_page, handle_push, mark_needs_attention)
   infra/
     http/      handler.py (/repositories, /notion/pages, /webhooks/github), dto.py
     postgres/  repository_repo.py, notion_page_repo.py
