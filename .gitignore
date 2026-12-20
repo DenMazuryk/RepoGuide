@@ -20,3 +20,6 @@ __pycache__/
 # Node / Next.js (frontend/.gitignore covers the rest)
 node_modules/
 .next/
+
+# Local Claude Code logs (repoguide-dev boundary hook)
+.claude/logs/
