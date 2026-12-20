@@ -223,3 +223,14 @@ Rules for this log:
 | Snags | 9 | 7 (2 were stage-1 leftovers, now fixed for good: #1 shared deps, #4 error shape) |
 | Hook blocks | n/a | 0 (the risky import was designed out in step 0) |
 | Decisions re-made mid-flight | 5 (snags #1, #4–7) | 0; all 3 asked up front |
+
+---
+
+# Commit log
+
+One row per commit that changes a feature's code (rule: AGENTS.md › Feature log).
+
+| Time | Commit | Feature | What changed | Metric |
+|---|---|---|---|---|
+| 2026-12-20 15:58 | `2de8fb6`…`bdfa730` | feature-1 | Workspace slice, 6 commits (backfilled) | 32 backend tests passed |
+| 2026-12-20 16:57 | `1e3f98c`…`0003605` | feature-2 | Repository slice, 7 commits (backfilled) | 95 backend tests passed |
