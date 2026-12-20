@@ -3,7 +3,7 @@
 
     new_migration.py "<what it does>" [--context <bc>]
 
-Picks the next 4-digit revision id from migrations/versions/, links down_revision to the current head,
+Picks the next 4-digit revision id from migrations/versions/, chains down_revision to the head,
 and writes YYYYMMDD_HHMM_<rev>_<slug>.py with empty upgrade()/downgrade() for raw SQL (op.execute).
 Prints the created path. Refuses if the history has more than one head.
 """
