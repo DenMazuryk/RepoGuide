@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: block Edit/Write/MultiEdit that adds an import breaking RepoGuide's module rules.
+"""PreToolUse hook: block an Edit/Write/MultiEdit that adds an import breaking the module rules.
 
 Mirrors backend/.importlinter so a violation is stopped at edit time instead of at `make lint`:
 - a bounded context never imports another context;
-- inside a context imports point inward: domain <- app <- infra (module.py may import anything inside);
+- inside a context imports point inward: domain <- app <- infra (module.py may import all of it);
 - domain/ imports no frameworks, DB drivers, HTTP clients, or app.shared.db/http/events;
 - app.shared never imports a context.
 
@@ -11,9 +11,12 @@ Only the text being written is checked (new_string / content), so old violations
 the file never block an unrelated edit. Exit 2 blocks the tool call; stderr goes back to Claude.
 """
 
+import datetime as dt
 import json
+import os
 import re
 import sys
+from pathlib import Path
 
 CONTEXTS = ("identity", "sources", "indexing", "knowledge")
 DOMAIN_FORBIDDEN = (
@@ -106,14 +109,39 @@ def written_text(tool_name: str, tool_input: dict[str, object]) -> str:
     return ""
 
 
+def record(tool: str, path: str, decision: str, problems: list[str]) -> None:
+    """Append one JSON line per run to <project>/.claude/logs/boundary-hook.jsonl (gitignored).
+
+    Gives exact counts of runs, checks and blocks for LOG.md. Logging must never break an edit.
+    """
+    try:
+        project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        log = project / ".claude" / "logs" / "boundary-hook.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "ts": dt.datetime.now().isoformat(timespec="seconds"),
+            "tool": tool,
+            "path": path,
+            "decision": decision,
+            "problems": problems,
+        }
+        with log.open("a") as f:
+            f.write(json.dumps(entry) + "\n")
+    except OSError:
+        pass
+
+
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
     except json.JSONDecodeError:
         return 0  # never break the session on a malformed payload
+    tool = str(payload.get("tool_name", ""))
     tool_input = payload.get("tool_input") or {}
     path = str(tool_input.get("file_path", ""))
-    problems = violations(path, written_text(str(payload.get("tool_name", "")), tool_input))
+    problems = violations(path, written_text(tool, tool_input))
+    in_scope = PATH_RE.search(path.replace("\\", "/")) is not None
+    record(tool, path, "block" if problems else ("allow" if in_scope else "skip"), problems)
     if not problems:
         return 0
     print(
