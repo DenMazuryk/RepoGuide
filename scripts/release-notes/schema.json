@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepoGuide release notes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "sections", "skipped_commits"],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 400,
+      "description": "1-2 sentences for users: what this release adds or changes."
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "items"],
+        "properties": {
+          "title": {"enum": ["Added", "Changed", "Fixed", "Developer tooling", "Docs"]},
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "scope", "commits"],
+              "properties": {
+                "text": {"type": "string", "minLength": 10, "maxLength": 240},
+                "scope": {"enum": ["identity", "sources", "indexing", "knowledge", "shared", "plugin", "docs", "repo"]},
+                "commits": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"type": "string", "pattern": "^[0-9a-f]{7}$"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "skipped_commits": {
+      "type": "array",
+      "description": "Commits deliberately left out of the notes (e.g. log-only docs), each with a reason.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["commit", "reason"],
+        "properties": {
+          "commit": {"type": "string", "pattern": "^[0-9a-f]{7}$"},
+          "reason": {"type": "string", "minLength": 5}
+        }
+      }
+    }
+  }
+}
