@@ -15,6 +15,8 @@ class Event:
 
 
 Handler = Callable[[Any], Awaitable[None]]
+Publish = Callable[[Event], Awaitable[None]]
+"""What a use case receives to publish events: `bus.publish` in production, a recorder in tests."""
 
 
 class EventBus:
