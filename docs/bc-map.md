@@ -42,6 +42,26 @@ All BCs use the same hexagonal shape: `backend/app/<bc>/{domain,app,infra}/` + `
 - No BC imports another BC's code. Cross-BC data travels only in event payloads.
 - Vendor types never leave `infra/<vendor>/`.
 
+## Code conventions (every BC)
+
+Decided while building identity/Workspace, the first slice (see [LOG.md](../LOG.md), snags #1 and #4–7).
+The reference implementation is `backend/app/identity/`.
+
+| Thing | Convention | Example |
+|---|---|---|
+| Persistence port | `<Entity>Repository` (`Protocol`) in `domain/` | `WorkspaceRepository` |
+| Value object with rules | `<Entity><Field>`, a frozen dataclass that validates in `__post_init__` | `WorkspaceName` |
+| Domain limits | module constants `<ENTITY>_<FIELD>_MAX_LENGTH`; migrations, the Core Table and tests reuse them | `WORKSPACE_NAME_MAX_LENGTH = 80` |
+| Use cases | callable classes `<Verb><Noun>` in `app/service.py`; the snake_case names in the structure blocks below are use cases | `create_workspace` → `CreateWorkspace` |
+| Time | `Entity.create(..., now)`; use cases take `clock: Clock = utc_now` | |
+| Postgres adapter | `Postgres<Entity>Repository` in `infra/postgres/<entity>_repo.py`; takes an `AsyncConnection` and never commits | `workspace_repo.py` |
+| Transactions | one per HTTP request (`get_connection` does `engine.begin()`) | |
+| Routes | no `/<bc>` prefix; paths as listed below. Drop the scaffold's prefix in `module.py` with the first route | `/workspaces` |
+| Current user | stub until GitHub sign-in: `X-User-Id` UUID header; missing or invalid → `UnauthorizedError` (401) | |
+| Validation | request DTOs stay loose and the domain validates, so errors use the `{"error": {code, message}}` body | `name: str` |
+| Fakes | `backend/tests/unit/fakes.py`; one shared repository test suite runs against both the fake and Postgres | |
+| Integration fixtures | `db_conn` and `make_api_client` in `backend/tests/integration/conftest.py`; every test is rolled back | |
+
 ---
 
 ## Identity
@@ -58,8 +78,8 @@ GitHub OAuth sign-in, teams and GitHub access.
 **Structure**
 ```text
 identity/
-  domain/    user.py, workspace.py, errors.py, repository.py (UserRepo, WorkspaceRepo), ports.py (OAuthProvider)
-  app/       service.py (sign_in, create_workspace, add_member)
+  domain/    user.py, workspace.py, errors.py, repository.py (UserRepository, WorkspaceRepository), ports.py (OAuthProvider)
+  app/       service.py (sign_in, create_workspace, list_workspaces, add_member)
   infra/
     http/      handler.py (/auth/github, /auth/callback, /workspaces), dto.py
     postgres/  user_repo.py, workspace_repo.py
@@ -87,7 +107,7 @@ Connecting repositories and Notion pages, receiving GitHub push webhooks.
 ```text
 sources/
   domain/    repository.py (Repository entity), notion_page.py, webhook_delivery.py, errors.py,
-             ports.py (RepositoryRepo, NotionPageRepo, GitHubClient, NotionClient)
+             ports.py (RepositoryRepository, NotionPageRepository, GitHubClient, NotionClient)
   app/       service.py (connect_repository, import_notion_page, handle_push, mark_needs_attention)
   infra/
     http/      handler.py (/repositories, /notion/pages, /webhooks/github), dto.py
@@ -119,7 +139,7 @@ Chunking, embeddings and vector storage.
 ```text
 indexing/
   domain/    index_job.py, chunk.py, index_version.py, chunker.py (pure chunking rules), errors.py,
-             ports.py (IndexJobRepo, ChunkStore, SourceFetcher, Embedder)
+             ports.py (IndexJobRepository, ChunkStore, SourceFetcher, Embedder)
   app/       service.py (start_job, run_job, publish result)
   infra/
     postgres/  index_job_repo.py, chunk_store.py (pgvector)
@@ -152,7 +172,7 @@ RAG chat with file + line citations, and onboarding guide generation. Q&A and th
 ```text
 knowledge/
   domain/    conversation.py, answer.py, citation.py, onboarding_guide.py, errors.py,
-             ports.py (ConversationRepo, GuideRepo, VectorStore, LLMClient)
+             ports.py (ConversationRepository, GuideRepository, VectorStore, LLMClient)
   app/       chat_service.py (ask, rate_answer), guide_service.py (generate_guide)
   infra/
     http/      handler.py (/conversations, /answers/{id}/rating, /guides), dto.py
