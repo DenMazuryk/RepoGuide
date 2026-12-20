@@ -234,3 +234,4 @@ One row per commit that changes a feature's code (rule: AGENTS.md › Feature lo
 |---|---|---|---|---|
 | 2026-12-20 15:58 | `2de8fb6`…`bdfa730` | feature-1 | Workspace slice, 6 commits (backfilled) | 32 backend tests passed |
 | 2026-12-20 16:57 | `1e3f98c`…`0003605` | feature-2 | Repository slice, 7 commits (backfilled) | 95 backend tests passed |
+| 2026-12-20 17:43 | `c07cf5d`…`b082486` | feature-2 | RepositoryConnected event published on connect | 97 backend tests passed |
