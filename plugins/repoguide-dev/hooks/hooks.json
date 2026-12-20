@@ -1,5 +1,5 @@
 {
-  "description": "Block edits that would break RepoGuide's bounded-context import rules before they land.",
+  "description": "Block edits that break RepoGuide's bounded-context import rules, and commits while the check chain is red.",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,6 +9,16 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check_boundaries.py\"",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/commit_gate.py\"",
+            "timeout": 600
           }
         ]
       }

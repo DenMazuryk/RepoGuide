@@ -1,6 +1,8 @@
 {
   "name": "repoguide-dev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "RepoGuide's own dev workflow: scaffold a bounded-context slice layer by layer, run the scoped check chain, and ship it as per-layer commits plus a PR. Built from LOG.md (stage 1).",
-  "author": { "name": "RepoGuide team" }
+  "author": {
+    "name": "RepoGuide team"
+  }
 }
