@@ -13,4 +13,9 @@
 - **Publishes:** `RepositoryConnected`, `NotionPageImported`, `CommitsPushed` (default branch only)
 - **Listens to:** `UserSignedUp` (set up GitHub access), `IndexingFailed` (mark the source "needs attention")
 
+## Open items
+- `RepositoryConnected` is published inside the request's transaction, before it commits. If the commit
+  then fails, subscribers have seen a repository that does not exist. Fix it with publish-after-commit
+  (or an outbox) when Indexing starts reacting to the event.
+
 Full structure: [docs/bc-map.md#sources](../../../docs/bc-map.md#sources)

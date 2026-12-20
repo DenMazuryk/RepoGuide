@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from app.shared.events import bus
 from app.shared.http import Connection, CurrentUserId
 from app.sources.app.service import ConnectRepository, ListConnectedRepositories
 from app.sources.infra.http.dto import ConnectRepositoryRequest, RepositoryResponse
@@ -14,7 +15,7 @@ router = APIRouter(tags=["sources"])
 async def connect_repository(
     body: ConnectRepositoryRequest, user_id: CurrentUserId, conn: Connection
 ) -> RepositoryResponse:
-    connect = ConnectRepository(PostgresRepositoryRepository(conn))
+    connect = ConnectRepository(PostgresRepositoryRepository(conn), bus.publish)
     repository = await connect(body.workspace_id, body.full_name, body.default_branch, user_id)
     return RepositoryResponse.from_domain(repository)
 

@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+from app.shared.events import Publish, RepositoryConnected
 from app.sources.domain.ports import RepositoryRepository
 from app.sources.domain.repository import Repository
 
@@ -15,8 +16,11 @@ def utc_now() -> datetime:
 
 
 class ConnectRepository:
-    def __init__(self, repositories: RepositoryRepository, clock: Clock = utc_now) -> None:
+    def __init__(
+        self, repositories: RepositoryRepository, publish: Publish, clock: Clock = utc_now
+    ) -> None:
         self._repositories = repositories
+        self._publish = publish
         self._clock = clock
 
     async def __call__(
@@ -30,6 +34,16 @@ class ConnectRepository:
             workspace_id, full_name, default_branch, user_id, self._clock()
         )
         await self._repositories.add(repository)
+        # Published before the request's transaction commits: see "Open items" in README.md.
+        await self._publish(
+            RepositoryConnected(
+                repository_id=repository.id,
+                workspace_id=repository.workspace_id,
+                full_name=repository.full_name.value,
+                default_branch=repository.default_branch.value,
+                connected_at=repository.connected_at,
+            )
+        )
         return repository
 
 

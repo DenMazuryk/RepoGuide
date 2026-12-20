@@ -1,10 +1,12 @@
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 
 import httpx
 import pytest
 
 from app.shared.db import get_connection
+from app.shared.events import Event, RepositoryConnected, bus
 
 pytestmark = pytest.mark.integration
 
@@ -133,3 +135,28 @@ async def test_missing_or_bad_user_header_returns_401(
     for response in (post, get):
         assert response.status_code == 401
         assert response.json()["error"]["code"] == "unauthorized"
+
+
+async def test_connect_publishes_repository_connected_once(api: httpx.AsyncClient) -> None:
+    received: list[Event] = []
+
+    async def record(event: Event) -> None:
+        received.append(event)
+
+    bus.subscribe(RepositoryConnected, record)
+    user_id, workspace_id = uuid.uuid4(), uuid.uuid4()
+
+    created = await api.post("/repositories", json=body(workspace_id), headers=as_user(user_id))
+    duplicate = await api.post("/repositories", json=body(workspace_id), headers=as_user(user_id))
+
+    assert duplicate.status_code == 409
+    data = created.json()
+    assert received == [
+        RepositoryConnected(
+            repository_id=uuid.UUID(data["id"]),
+            workspace_id=workspace_id,
+            full_name="octocat/hello",
+            default_branch="main",
+            connected_at=datetime.fromisoformat(data["connected_at"]),
+        )
+    ]

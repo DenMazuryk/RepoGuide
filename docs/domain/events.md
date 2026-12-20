@@ -16,6 +16,14 @@
 | 10 | `AnswerRated` | Knowledge | User gives 👍 or 👎 |
 | 11 | `OnboardingGuideGenerated` | Knowledge | Reaction to 6 |
 
+## Payloads
+
+Defined in `backend/app/shared/events/contracts.py`. IDs and plain values only.
+
+| Event | Fields | Published by |
+|---|---|---|
+| `RepositoryConnected` | `repository_id`, `workspace_id`, `full_name`, `default_branch`, `connected_at` | `sources.app.service.ConnectRepository`, after the row is added |
+
 ## Bounded contexts and glossary
 
 ### Identity & Workspace

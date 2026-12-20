@@ -3,8 +3,19 @@
 import uuid
 
 from app.identity.domain.workspace import Workspace
+from app.shared.events import Event
 from app.sources.domain.errors import RepositoryAlreadyConnected
 from app.sources.domain.repository import Repository
+
+
+class RecordingPublisher:
+    """Stands in for `bus.publish`; keeps every published event in order."""
+
+    def __init__(self) -> None:
+        self.events: list[Event] = []
+
+    async def __call__(self, event: Event) -> None:
+        self.events.append(event)
 
 
 class FakeWorkspaceRepository:

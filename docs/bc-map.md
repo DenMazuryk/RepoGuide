@@ -62,6 +62,7 @@ The reference implementation is `backend/app/identity/`.
 | Fakes | `backend/tests/unit/fakes.py`; one shared repository test suite runs against both the fake and Postgres | |
 | Integration fixtures | `db_conn` and `make_api_client` in `backend/tests/integration/conftest.py`; every test is rolled back | |
 | Uniqueness | a DB unique index; the adapter inserts in a SAVEPOINT and turns the violation into a domain `ConflictError` (409); the fake enforces the same rule | `RepositoryAlreadyConnected` |
+| Cross-context events | payload-only frozen dataclasses in `app/shared/events/contracts.py` (the bus matches the exact class, and a context may not import another); use cases take `publish: Publish` and the handler passes `bus.publish`; tests use `RecordingPublisher` from `fakes.py` | `RepositoryConnected` |
 
 ---
 
