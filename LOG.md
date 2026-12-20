@@ -25,6 +25,11 @@ Scope: domain + migration + repository + use cases + `POST/GET /workspaces` + un
 | 8 | 15:58 | "Run the unit tests, lint and typecheck for identity." | #3, #6 (3rd time) |
 | 9 | 15:59 | "Add POST and GET /workspaces endpoints with API tests" | Same shape as #2, #5, #7 (4th time) |
 | 10 | 16:00 | "Run make test, make lint and make typecheck" | #3, #6, #8 (4th check prompt; widened to the full repo) |
+| 11 | 16:01 | "yes, commit as small conventional commits" | — |
+| 12 | 16:01 | "push the branch and open a PR" | — |
+| 13 | 16:01 | "try again, I'll approve the push" | #12 (retry) |
+| 14 | 16:02 | `! git push -u origin feat/identity-workspaces` (run by the user) | #12 (manual workaround) |
+| 15 | 16:02 | "yes, add the blockers to LOG.md and commit" | — |
 
 ## Manual checks
 
@@ -63,6 +68,8 @@ Scope: domain + migration + repository + use cases + `POST/GET /workspaces` + un
 | 5 | 15:59 | Route prefix conflict: `identity/module.py` scaffold used `prefix="/identity"` (→ `/identity/workspaces`), bc-map lists `/workspaces` | The scaffold and the docs disagree | Removed the prefix and followed bc-map. Other contexts still have prefixes (open: decide one rule) |
 | 6 | 15:59 | There was no 401 error type for the missing or invalid stub user header | `app.shared.errors` had no `UnauthorizedError` | Added `UnauthorizedError` → 401 to `shared/errors.py` and `shared/http.py`. This touches shared code just to unblock one endpoint |
 | 7 | 15:59 | A Pydantic body error (missing `name`) would return FastAPI's default `{"detail": [...]}`, not the `{"error": {code, message}}` the convention requires | `install_error_handlers` only handles `AppError`, not `RequestValidationError` | Not fixed; I avoided it by keeping the DTO as a plain `name: str` with no constraints, so the domain validates (open) |
+| 8 | 16:01 | `git push` was denied twice, even after the user said they would approve | A permission rule denies `git push` automatically, with no approval prompt | The user pushed by hand with `! git push …` |
+| 9 | 16:02 | `gh pr create` failed: `command not found: gh` | GitHub CLI not installed; AGENTS/harness assume `gh` | Wrote the PR body to a scratchpad file; the user opens the PR through the GitHub link (open) |
 
 ## Observations — automation candidates
 
@@ -87,6 +94,8 @@ Scope: domain + migration + repository + use cases + `POST/GET /workspaces` + un
 - Step 9: the DTO repeats the domain entity's fields, and `from_domain` maps them by hand. That is the 4th copy of the Workspace shape (domain, SQL, Core Table, DTO).
 - Step 10: the API tests were run for the first time at the final gate. Had they failed, the fault would have been hard to pin down (endpoint vs. wiring vs. shared error mapping). Since each "add" prompt is always followed by a "run" prompt, a plugin should merge them: generate a layer, then check it right away.
 - Step 10: piping output through `tail` hid part of the `make lint` output, so I had to re-run it for the exit code. A plugin should check exit codes, not scrape text.
+- Step 11–12: the shipping steps (branch, commits, push, PR) took 5 prompts and hit 2 environment blockers, more friction than the whole code slice. Candidate: a preflight at plugin start that checks `gh` is installed and logged in and that push is allowed, so blockers show up before the work, not after.
+- Step 11: the commit split (one per layer, shared change on its own, docs last) followed the layer order exactly. That is easy to generate from the files each step touched.
 
 ## Summary — what to automate (ranked by repetition)
 
@@ -96,6 +105,7 @@ Scope: domain + migration + repository + use cases + `POST/GET /workspaces` + un
 4. **Integration test fixtures** (3 hand copies): generate a shared conftest once.
 5. **Shape duplication** (domain → SQL → Core Table → DTO, plus the fake's ordering rule): generate the copies, or add drift tests.
 6. **Up-front decisions** (snags #1, #4–7): naming source, route prefix, auth stub, error format, transaction boundary. Ask once and record them in AGENTS.md or bc-map.
+7. **Ship preflight** (snags #8–9): check `gh` is installed, logged in and allowed to push before starting; then branch, commit per layer and open the PR.
 
 ## Open items left by this slice
 
